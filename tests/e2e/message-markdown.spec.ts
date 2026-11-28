@@ -13,7 +13,13 @@ test('[FR-01] [FR-02] Markdown streams, persists into history and pet chat, and 
 L_o(x,\omega_o)=L_e(x,\omega_o)+\int_{\Omega}f_r(x,\omega_i,\omega_o)L_i(x,\omega_i)\cos\theta_i\,d\omega_i
 \]
 
-行内公式 \(E=mc^2\)。`
+行内公式 \(E=mc^2\)。
+
+1. 列表公式 \[a_i\] 后续说明
+2. 后续列表项
+
+> - 引用公式 \[b_i\] 引用后续
+> - 引用下一项`
   const complete = prefix + suffix
   const code = '  const answer = 42;\n\tconsole.log(answer);  '
   let release!: () => void
@@ -63,8 +69,12 @@ L_o(x,\omega_o)=L_e(x,\omega_o)+\int_{\Omega}f_r(x,\omega_i,\omega_o)L_i(x,\omeg
     for (const surface of [page.locator('.message-row.assistant').last(), pet.locator('.pet-chat-line.assistant').last()]) {
       await expect(surface.getByRole('heading', { name: '格式验收' })).toBeVisible()
       await expect(surface.getByRole('table')).toContainText('答案')
-      await expect(surface.locator('.katex')).toHaveCount(2)
-      await expect(surface.locator('.katex-display')).toBeVisible()
+      await expect(surface.locator('.katex')).toHaveCount(4)
+      await expect(surface.locator('.katex-display')).toHaveCount(3)
+      await expect(surface.locator('ol')).toHaveCount(1)
+      await expect(surface.locator('li').filter({ hasText: '列表公式' }).locator('.katex-display')).toBeVisible()
+      await expect(surface.locator('li').filter({ hasText: '列表公式' })).toContainText('后续说明')
+      await expect(surface.locator('blockquote li').filter({ hasText: '引用公式' }).locator('.katex-display')).toBeVisible()
       await expect(surface.locator('.katex-error')).toHaveCount(0)
       await expect(surface.locator('.message-markdown img, .message-markdown script')).toHaveCount(0)
       await surface.getByRole('button', { name: '复制代码' }).click()
@@ -82,7 +92,11 @@ L_o(x,\omega_o)=L_e(x,\omega_o)+\int_{\Omega}f_r(x,\omega_i,\omega_o)L_i(x,\omeg
     await page.getByTestId('nav-history').click()
     const history = page.locator('.history-messages .message-row.assistant').last()
     await expect(history.getByRole('heading', { name: '格式验收' })).toBeVisible()
-    await expect(history.locator('.katex')).toHaveCount(2)
+    await expect(history.locator('.katex')).toHaveCount(4)
+    await expect(history.locator('ol')).toHaveCount(1)
+    await expect(history.locator('li').filter({ hasText: '列表公式' }).locator('.katex-display')).toBeVisible()
+    await expect(history.locator('li').filter({ hasText: '列表公式' })).toContainText('后续说明')
+    await expect(history.locator('blockquote li').filter({ hasText: '引用公式' }).locator('.katex-display')).toBeVisible()
     expect(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('16px KaTeX_Main') })).toBe(true)
     await expect(history.getByRole('link', { name: '示例链接' })).toHaveAttribute('href', 'https://example.com/docs')
     await history.getByRole('button', { name: '复制代码' }).click()
