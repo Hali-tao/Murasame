@@ -73,6 +73,17 @@ it('preserves escaped delimiters and math nested inside blockquotes and lists', 
   expect(container.querySelectorAll('.katex-error')).toHaveLength(0)
 })
 
+it.each(['- ', '1. ', '> - '])('[FR-01] 紧凑列表 %s 中的公式保留在原列表项内', marker => {
+  const source = `${marker}公式 \\[x_i\\] 后续说明\n${marker}下一项`
+  const { container } = render(draw(source))
+  const items = container.querySelectorAll('li')
+  expect(items).toHaveLength(2)
+  expect(items[0].querySelector('.katex-display')).not.toBeNull()
+  expect(items[0]).toHaveTextContent('后续说明')
+  expect(items[1]).toHaveTextContent('下一项')
+  expect(container.querySelectorAll(marker.includes('1.') ? 'ol' : 'ul')).toHaveLength(1)
+})
+
 it('copies complete message source, reports failures, and resets feedback when content changes', async () => {
   const text = '**重点**\n\n```js\n\tconst x = 1;  \n```'
   const view = render(createElement(MessageCopy, { text, role: 'assistant' }))

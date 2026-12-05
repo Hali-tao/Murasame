@@ -17,7 +17,12 @@ interface Node {
 export function normalizeMathDelimiters(source: string): string {
   if (!/\\[[(]/.test(source)) return source
   const literals: Array<[number, number]> = []
+  const paragraphs: Array<{ start: number; end: number; prefix: string }> = []
   const collect = (node: Node): void => {
+    if (node.type === 'paragraph' && node.position) {
+      const start = node.position.start.offset!
+      paragraphs.push({ start, end: node.position.end.offset!, prefix: source.slice(source.lastIndexOf('\n', start - 1) + 1, start) })
+    }
     if (literalTypes.has(node.type) && node.position) {
       literals.push([node.position.start.offset!, node.position.end.offset!])
     } else node.children?.forEach(collect)
@@ -30,10 +35,14 @@ export function normalizeMathDelimiters(source: string): string {
     if (block === undefined) return `$${inline}$`
     // Keep the surrounding list/blockquote indentation when adding display-math lines.
     const linePrefix = source.slice(source.lastIndexOf('\n', offset - 1) + 1, offset)
-    const indent = /^[ >]*$/.test(linePrefix) ? linePrefix : ''
-    const before = /^[ >]*$/.test(linePrefix) ? '' : '\n\n'
+    const paragraph = paragraphs.find(item => item.start <= offset && offset + match.length <= item.end)
+    // The paragraph starts after list markers. Replace each marker by equally
+    // wide whitespace so generated lines continue the same list/quote container.
+    const continuation = paragraph?.prefix.replace(/(?:[-+*]|\d+[.)])(?=[ \t])/g, marker => ' '.repeat(marker.length)) ?? ''
+    const indent = /^[ >\t]*$/.test(linePrefix) ? linePrefix : continuation
+    const before = /^[ >\t]*$/.test(linePrefix) || linePrefix === paragraph?.prefix ? '' : `\n${indent}\n${indent}`
     const opening = block.startsWith('\n') ? '' : `\n${indent}`
     const closing = /\n[ >]*$/.test(block) ? '' : `\n${indent}`
-    return `${before}$$${opening}${block}${closing}$$\n`
+    return `${before}$$${opening}${block}${closing}$$\n${indent}`
   })
 }
